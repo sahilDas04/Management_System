@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}{{ exam.name }} | Student Management System{% endblock %}
+{% block page_title %}{{ exam.name }}{% endblock %}
+{% block page_subtitle %}{{ exam.academic_year.name }} &middot; {{ exam.start_date }} to {{ exam.end_date }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+        <span class="badge {% if exam.is_published %}badge-success{% else %}badge-muted{% endif %}">{% if exam.is_published %}Published{% else %}Draft{% endif %}</span>
+        {% if is_admin %}
+            <a href="{% url 'examinations:exam_update' exam.pk %}" class="btn-secondary btn-sm">Edit exam</a>
+        {% endif %}
+    </div>
+    <div class="flex flex-wrap gap-2">
+        {% if is_admin %}
+            <a href="{% url 'examinations:exam_subject_create' exam.pk %}" class="btn-primary btn-sm">Add subject</a>
+        {% endif %}
+        {% if is_teacher or is_admin %}
+            <a href="{% url 'examinations:marks_entry' %}?exam={{ exam.pk }}" class="btn-secondary btn-sm">Enter marks</a>
+            <a href="{% url 'examinations:exam_results' %}?exam={{ exam.pk }}" class="btn-secondary btn-sm">Results</a>
+        {% endif %}
+        {% if request.user.role == "STUDENT" and student_profile %}
+            <a href="{% url 'examinations:report_card' exam.pk student_profile.pk %}" class="btn-primary btn-sm">My report card</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Class</th>
+                    <th>Section</th>
+                    <th>Subject</th>
+                    <th>Maximum marks</th>
+                    <th>Pass marks</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in exam_subjects %}
+                    <tr>
+                        <td>{{ item.classroom.name }}</td>
+                        <td>{{ item.section.name }}</td>
+                        <td class="font-medium text-slate-900">{{ item.subject.name }}</td>
+                        <td>{{ item.max_marks }}</td>
+                        <td>{{ item.pass_marks }}</td>
+                        <td>
+                            <div class="flex flex-wrap items-center justify-end gap-2">
+                                {% if is_admin %}
+                                    <a href="{% url 'examinations:marks_entry' %}?exam={{ exam.pk }}&classroom={{ item.classroom_id }}&section={{ item.section_id }}&subject={{ item.subject_id }}" class="btn-secondary btn-sm">Marks</a>
+                                    <a href="{% url 'examinations:exam_subject_update' item.pk %}" class="btn-secondary btn-sm">Edit</a>
+                                    <a href="{% url 'examinations:exam_subject_delete' item.pk %}" class="btn-danger btn-sm">Delete</a>
+                                {% elif is_teacher %}
+                                    <a href="{% url 'examinations:marks_entry' %}?exam={{ exam.pk }}&classroom={{ item.classroom_id }}&section={{ item.section_id }}&subject={{ item.subject_id }}" class="btn-primary btn-sm">Enter marks</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="empty-state">No subjects have been added to this exam yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

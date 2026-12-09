@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Record payment | Student Management System{% endblock %}
+{% block page_title %}Record payment{% endblock %}
+{% block page_subtitle %}{{ student_fee.enrollment.student.full_name }} &middot; {{ student_fee.fee_structure.fee_type.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+    <div class="mb-4 card card-pad">
+        <p class="text-sm text-slate-500">Outstanding balance: <span class="font-semibold text-slate-900">{{ student_fee.balance }}</span></p>
+    </div>
+    <form method="post" class="card card-pad">
+        {% csrf_token %}
+        {% include "partials/form_fields.html" %}
+        <div class="mt-6 flex items-center gap-3">
+            <button type="submit" class="btn-primary">Save payment</button>
+            <a href="{% url 'fees:student_fee_detail' student_fee.pk %}" class="btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

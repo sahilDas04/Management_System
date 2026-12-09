@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}My fees | Student Management System{% endblock %}
+{% block page_title %}My fees{% endblock %}
+{% block page_subtitle %}Fee status, balances, and receipts{% endblock %}
+
+{% block content %}
+<div class="mb-4 grid gap-4 sm:grid-cols-3">
+    <div class="card card-pad"><p class="stat-label">Total billed</p><p class="text-2xl font-semibold text-slate-900">{{ totals.total_due }}</p></div>
+    <div class="card card-pad"><p class="stat-label">Paid</p><p class="text-2xl font-semibold text-emerald-600">{{ totals.total_paid }}</p></div>
+    <div class="card card-pad"><p class="stat-label">Outstanding</p><p class="text-2xl font-semibold text-rose-600">{{ totals.total_balance }}</p></div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Fee type</th>
+                    <th>Academic year</th>
+                    <th>Due date</th>
+                    <th>Amount</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th class="text-right">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fee in fees %}
+                    <tr>
+                        <td class="font-medium text-slate-900">{{ fee.fee_structure.fee_type.name }}</td>
+                        <td>{{ fee.academic_year.name }}</td>
+                        <td>{{ fee.due_date }}</td>
+                        <td>{{ fee.amount_due }}</td>
+                        <td>{{ fee.paid_amount }}</td>
+                        <td>{{ fee.balance }}</td>
+                        <td>
+                            {% if fee.status == "PAID" %}<span class="badge badge-success">Paid</span>
+                            {% elif fee.status == "OVERDUE" %}<span class="badge badge-muted">Overdue</span>
+                            {% elif fee.status == "PARTIAL" %}<span class="badge badge-info">Partial</span>
+                            {% else %}<span class="badge badge-warning">Pending</span>{% endif %}
+                        </td>
+                        <td>
+                            <div class="flex justify-end">
+                                <a href="{% url 'fees:student_fee_detail' fee.pk %}" class="btn-secondary btn-sm">View</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8" class="empty-state">No fees have been assigned to you.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Subjects | Student Management System{% endblock %}
+{% block page_title %}Subjects{% endblock %}
+{% block page_subtitle %}Subjects taught across classes{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex justify-end">
+    <a href="{% url 'academics:subject_create' %}" class="btn-primary">Add subject</a>
+</div>
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Code</th>
+                    <th>Classes</th>
+                    <th>Assignments</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for subject in subjects %}
+                    <tr>
+                        <td class="font-medium text-slate-900">{{ subject.name }}</td>
+                        <td><span class="badge badge-muted">{{ subject.code }}</span></td>
+                        <td>{{ subject.classroom_count }}</td>
+                        <td>{{ subject.assignment_count }}</td>
+                        <td>
+                            <div class="flex items-center justify-end gap-2">
+                                <a href="{% url 'academics:subject_update' subject.pk %}" class="btn-secondary btn-sm">Edit</a>
+                                <form method="post" action="{% url 'academics:subject_delete' subject.pk %}" onsubmit="return confirm('Delete this subject?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="empty-state">No subjects have been created.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

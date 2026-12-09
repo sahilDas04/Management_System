@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Enrollments | Student Management System{% endblock %}
+{% block page_title %}Enrollments{% endblock %}
+{% block page_subtitle %}Place students into a class and section for an academic year{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <form method="get" class="flex flex-wrap items-end gap-2">
+        <div>
+            <label for="year" class="form-label">Academic year</label>
+            <select name="year" id="year" class="form-input">
+                <option value="">All</option>
+                {% for year in academic_years %}
+                    <option value="{{ year.pk }}" {% if year_id == year.pk|stringformat:"s" %}selected{% endif %}>{{ year.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="classroom" class="form-label">Class</label>
+            <select name="classroom" id="classroom" class="form-input">
+                <option value="">All</option>
+                {% for classroom in classrooms %}
+                    <option value="{{ classroom.pk }}" {% if classroom_id == classroom.pk|stringformat:"s" %}selected{% endif %}>{{ classroom.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn-secondary">Filter</button>
+        <a href="{% url 'academics:enrollment_list' %}" class="btn-ghost">Reset</a>
+    </form>
+    <a href="{% url 'academics:enrollment_create' %}" class="btn-primary">Enroll student</a>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Academic year</th>
+                    <th>Class</th>
+                    <th>Section</th>
+                    <th>Roll no.</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for enrollment in page_obj %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'students:student_detail' enrollment.student.pk %}" class="font-medium text-slate-900 hover:text-indigo-600">{{ enrollment.student.full_name }}</a>
+                            <p class="text-xs text-slate-500">{{ enrollment.student.admission_number }}</p>
+                        </td>
+                        <td>{{ enrollment.academic_year.name }}</td>
+                        <td>{{ enrollment.classroom.name }}</td>
+                        <td>{{ enrollment.section.name }}</td>
+                        <td>{{ enrollment.roll_number }}</td>
+                        <td>
+                            <div class="flex items-center justify-end gap-2">
+                                <a href="{% url 'academics:enrollment_update' enrollment.pk %}" class="btn-secondary btn-sm">Edit</a>
+                                <form method="post" action="{% url 'academics:enrollment_delete' enrollment.pk %}" onsubmit="return confirm('Delete this enrollment?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="empty-state">No enrollments match the filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% include "partials/pagination.html" %}
+{% endblock %}

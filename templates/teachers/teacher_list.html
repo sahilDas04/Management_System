@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Teachers | Student Management System{% endblock %}
+{% block page_title %}Teachers{% endblock %}
+{% block page_subtitle %}Manage teacher records and accounts{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <form method="get" class="flex flex-1 flex-wrap items-end gap-2">
+        <div class="min-w-56 flex-1">
+            <label for="q" class="form-label">Search</label>
+            <input type="text" name="q" id="q" value="{{ query }}" placeholder="Name, employee ID, email..." class="form-input">
+        </div>
+        <div>
+            <label for="status" class="form-label">Status</label>
+            <select name="status" id="status" class="form-input">
+                <option value="">All</option>
+                <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
+            </select>
+        </div>
+        <div>
+            <label for="sort" class="form-label">Sort</label>
+            <select name="sort" id="sort" class="form-input">
+                <option value="name" {% if sort == "name" %}selected{% endif %}>Name A-Z</option>
+                <option value="-name" {% if sort == "-name" %}selected{% endif %}>Name Z-A</option>
+                <option value="employee" {% if sort == "employee" %}selected{% endif %}>Employee ID</option>
+                <option value="created" {% if sort == "created" %}selected{% endif %}>Oldest first</option>
+                <option value="-created" {% if sort == "-created" %}selected{% endif %}>Newest first</option>
+            </select>
+        </div>
+        <button type="submit" class="btn-secondary">Filter</button>
+        <a href="{% url 'teachers:teacher_list' %}" class="btn-ghost">Reset</a>
+    </form>
+    <a href="{% url 'teachers:teacher_create' %}" class="btn-primary">Add teacher</a>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Teacher</th>
+                    <th>Employee ID</th>
+                    <th>Qualification</th>
+                    <th>Contact</th>
+                    <th>Assignments</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for teacher in page_obj %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                {% if teacher.photo %}
+                                    <img src="{{ teacher.photo.url }}" alt="" class="h-9 w-9 rounded-full object-cover">
+                                {% else %}
+                                    <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">{{ teacher.full_name|first|upper }}</span>
+                                {% endif %}
+                                <div>
+                                    <a href="{% url 'teachers:teacher_detail' teacher.pk %}" class="font-medium text-slate-900 hover:text-indigo-600">{{ teacher.full_name }}</a>
+                                    <p class="text-xs text-slate-500">{{ teacher.user.email|default:"No email" }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ teacher.employee_id }}</td>
+                        <td>{{ teacher.qualification|default:"-" }}</td>
+                        <td>{{ teacher.user.phone|default:"-" }}</td>
+                        <td>{{ teacher.assignments.all|length }}</td>
+                        <td>
+                            {% if teacher.user.is_active %}
+                                <span class="badge badge-success">Active</span>
+                            {% else %}
+                                <span class="badge badge-muted">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="flex items-center justify-end gap-2">
+                                <a href="{% url 'teachers:teacher_detail' teacher.pk %}" class="btn-ghost btn-sm">View</a>
+                                <a href="{% url 'teachers:teacher_update' teacher.pk %}" class="btn-secondary btn-sm">Edit</a>
+                                <form method="post" action="{% url 'teachers:teacher_toggle_active' teacher.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="{% if teacher.user.is_active %}btn-danger{% else %}btn-secondary{% endif %} btn-sm">
+                                        {% if teacher.user.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="empty-state">No teachers match the filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% include "partials/pagination.html" %}
+{% endblock %}

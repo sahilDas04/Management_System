@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Fee details | Student Management System{% endblock %}
+{% block page_title %}{{ student_fee.enrollment.student.full_name }}{% endblock %}
+{% block page_subtitle %}{{ student_fee.fee_structure.fee_type.name }} &middot; {{ student_fee.academic_year.name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap justify-end gap-2">
+    <a href="{% if is_admin %}{% url 'fees:student_fee_list' %}{% else %}{% url 'fees:my_fees' %}{% endif %}" class="btn-ghost">Back</a>
+    {% if is_admin %}
+        <a href="{% url 'fees:student_fee_update' student_fee.pk %}" class="btn-secondary">Edit fee</a>
+        {% if student_fee.balance > 0 %}<a href="{% url 'fees:payment_create' student_fee.pk %}" class="btn-primary">Record payment</a>{% endif %}
+    {% endif %}
+</div>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="card card-pad"><p class="stat-label">Amount due</p><p class="text-2xl font-semibold text-slate-900">{{ student_fee.amount_due }}</p></div>
+    <div class="card card-pad"><p class="stat-label">Paid</p><p class="text-2xl font-semibold text-emerald-600">{{ student_fee.paid_amount }}</p></div>
+    <div class="card card-pad"><p class="stat-label">Balance</p><p class="text-2xl font-semibold text-rose-600">{{ student_fee.balance }}</p></div>
+    <div class="card card-pad">
+        <p class="stat-label">Status</p>
+        <p class="mt-1">
+            {% if student_fee.status == "PAID" %}<span class="badge badge-success">Paid</span>
+            {% elif student_fee.status == "OVERDUE" %}<span class="badge badge-muted">Overdue</span>
+            {% elif student_fee.status == "PARTIAL" %}<span class="badge badge-info">Partial</span>
+            {% else %}<span class="badge badge-warning">Pending</span>{% endif %}
+        </p>
+        <p class="mt-1 text-xs text-slate-500">Due {{ student_fee.due_date }}</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="section-title">Payment history</h2>
+        <span class="badge badge-info">{{ payments|length }} payment(s)</span>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Receipt</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Reference</th>
+                    <th class="text-right">Receipt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                    <tr>
+                        <td class="font-medium text-slate-900">{{ payment.receipt_number }}</td>
+                        <td>{{ payment.payment_date }}</td>
+                        <td>{{ payment.amount }}</td>
+                        <td>{{ payment.get_method_display }}</td>
+                        <td>{{ payment.reference|default:"-" }}</td>
+                        <td>
+                            <div class="flex justify-end">
+                                <a href="{% url 'fees:payment_receipt' payment.pk %}" class="btn-secondary btn-sm">View</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="empty-state">No payments have been recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Admin dashboard | Student Management System{% endblock %}
+{% block page_title %}Admin dashboard{% endblock %}
+{% block page_subtitle %}Institution overview{% if current_year %} &middot; {{ current_year.name }}{% endif %}{% endblock %}
+
+{% block content %}
+{% if not current_year %}
+    <div class="alert alert-warning mb-4">No current academic year is set. Create one and mark it as current before enrolling students.</div>
+{% endif %}
+
+<div class="mb-6 flex flex-wrap gap-2">
+    <a href="{% url 'students:student_create' %}" class="btn-primary btn-sm">Add student</a>
+    <a href="{% url 'teachers:teacher_create' %}" class="btn-secondary btn-sm">Add teacher</a>
+    <a href="{% url 'academics:enrollment_create' %}" class="btn-secondary btn-sm">Enroll student</a>
+    <a href="{% url 'attendance:attendance_mark' %}" class="btn-secondary btn-sm">Mark attendance</a>
+    <a href="{% url 'examinations:marks_entry' %}" class="btn-secondary btn-sm">Enter marks</a>
+    <a href="{% url 'fees:student_fee_list' %}" class="btn-secondary btn-sm">Fees</a>
+    <a href="{% url 'notices:notice_create' %}" class="btn-secondary btn-sm">Publish notice</a>
+</div>
+
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="card card-pad">
+        <p class="stat-label">Students</p>
+        <p class="stat-value">{{ student_count }}</p>
+        <a href="{% url 'students:student_list' %}" class="stat-link">View students</a>
+    </div>
+    <div class="card card-pad">
+        <p class="stat-label">Teachers</p>
+        <p class="stat-value">{{ teacher_count }}</p>
+        <a href="{% url 'teachers:teacher_list' %}" class="stat-link">View teachers</a>
+    </div>
+    <div class="card card-pad">
+        <p class="stat-label">Classes</p>
+        <p class="stat-value">{{ class_count }}</p>
+        <a href="{% url 'academics:classroom_list' %}" class="stat-link">Manage classes</a>
+    </div>
+    <div class="card card-pad">
+        <p class="stat-label">Subjects</p>
+        <p class="stat-value">{{ subject_count }}</p>
+        <a href="{% url 'academics:subject_list' %}" class="stat-link">Manage subjects</a>
+    </div>
+</div>
+
+<div class="mt-6 grid gap-4 lg:grid-cols-3">
+    <div class="card card-pad">
+        <div class="flex items-center justify-between">
+            <p class="stat-label">Today's attendance</p>
+            <span class="badge badge-info">{{ today_attendance.total }} marked</span>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-3 text-sm">
+            <div class="rounded-lg bg-emerald-50 p-3"><p class="text-xs text-emerald-700">Present</p><p class="text-lg font-semibold text-emerald-700">{{ today_attendance.present }}</p></div>
+            <div class="rounded-lg bg-rose-50 p-3"><p class="text-xs text-rose-700">Absent</p><p class="text-lg font-semibold text-rose-700">{{ today_attendance.absent }}</p></div>
+            <div class="rounded-lg bg-amber-50 p-3"><p class="text-xs text-amber-700">Late</p><p class="text-lg font-semibold text-amber-700">{{ today_attendance.late }}</p></div>
+            <div class="rounded-lg bg-slate-50 p-3"><p class="text-xs text-slate-600">Leave</p><p class="text-lg font-semibold text-slate-700">{{ today_attendance.leave }}</p></div>
+        </div>
+        <a href="{% url 'attendance:attendance_register' %}" class="stat-link">Open register</a>
+    </div>
+    <div class="card card-pad">
+        <p class="stat-label">Fee collection</p>
+        <p class="stat-value">{{ fee_summary.collected }}</p>
+        <p class="mt-1 text-sm text-slate-500">Collected of {{ fee_summary.billed }} billed</p>
+        <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+            {% if fee_summary.billed > 0 %}
+                <div class="h-2 rounded-full bg-emerald-500" style="width: {{ fee_summary.collection_percentage }}%"></div>
+            {% endif %}
+        </div>
+        <p class="mt-3 text-xs text-slate-500">Outstanding: <span class="font-semibold text-rose-600">{{ fee_summary.outstanding }}</span> &middot; {{ fee_summary.overdue_count }} overdue record(s)</p>
+        <a href="{% url 'fees:student_fee_list' %}" class="stat-link">Manage fees</a>
+    </div>
+    <div class="card card-pad">
+        <div class="flex items-center justify-between">
+            <p class="stat-label">Active notices</p>
+            <span class="badge badge-info">{{ recent_notices|length }}</span>
+        </div>
+        <div class="mt-3 space-y-3">
+            {% for notice in recent_notices %}
+                <a href="{% url 'notices:notice_detail' notice.pk %}" class="block border-b border-slate-100 pb-2 last:border-0 last:pb-0">
+                    <p class="text-sm font-medium text-slate-900">{{ notice.title }}</p>
+                    <p class="text-xs text-slate-500">{{ notice.publish_date }}</p>
+                </a>
+            {% empty %}
+                <p class="text-sm text-slate-400">No active notices.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="mt-6 card">
+    <div class="card-header">
+        <h2 class="section-title">Attendance trend (last 7 days)</h2>
+        <a href="{% url 'attendance:attendance_register' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700">Detailed report</a>
+    </div>
+    <div class="space-y-3 p-5">
+        {% for day in attendance_trend %}
+            <div class="flex items-center gap-3">
+                <span class="w-24 text-xs text-slate-500">{{ day.date|date:"D, M j" }}</span>
+                <div class="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
+                    <div class="h-3 rounded-full bg-indigo-500" style="width: {{ day.percentage }}%"></div>
+                </div>
+                <span class="w-20 text-right text-xs font-medium text-slate-600">{{ day.percentage }}% of {{ day.total }}</span>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="mt-6 card">
+    <div class="card-header">
+        <h2 class="section-title">Recent examinations</h2>
+        <a href="{% url 'examinations:exam_list' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700">View all</a>
+    </div>
+    {% if exam_performance %}
+        <div class="border-b border-slate-100 px-5 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-medium text-slate-900">{{ exam_performance.exam.name }}</p>
+                    <p class="text-xs text-slate-500">Latest exam performance across {{ exam_performance.total }} result row(s)</p>
+                </div>
+                <span class="badge badge-info">{{ exam_performance.pass_rate }}% pass rate</span>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                <div class="rounded-lg bg-emerald-50 p-3"><p class="text-xs text-emerald-700">Passed</p><p class="text-lg font-semibold text-emerald-700">{{ exam_performance.passed }}</p></div>
+                <div class="rounded-lg bg-rose-50 p-3"><p class="text-xs text-rose-700">Failed</p><p class="text-lg font-semibold text-rose-700">{{ exam_performance.failed }}</p></div>
+                <div class="rounded-lg bg-amber-50 p-3"><p class="text-xs text-amber-700">Incomplete</p><p class="text-lg font-semibold text-amber-700">{{ exam_performance.incomplete }}</p></div>
+                <div class="rounded-lg bg-slate-50 p-3"><p class="text-xs text-slate-600">Result rows</p><p class="text-lg font-semibold text-slate-700">{{ exam_performance.total }}</p></div>
+            </div>
+        </div>
+    {% endif %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Exam</th><th>Academic year</th><th>Dates</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for exam in recent_exams %}
+                    <tr>
+                        <td><a href="{% url 'examinations:exam_detail' exam.pk %}" class="font-medium text-slate-900 hover:text-indigo-600">{{ exam.name }}</a></td>
+                        <td>{{ exam.academic_year.name }}</td>
+                        <td>{{ exam.start_date }} &rarr; {{ exam.end_date }}</td>
+                        <td>{% if exam.is_published %}<span class="badge badge-success">Published</span>{% else %}<span class="badge badge-muted">Draft</span>{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="empty-state">No exams have been created.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-6 grid gap-6 xl:grid-cols-2">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="section-title">Recent students</h2>
+            <a href="{% url 'students:student_list' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700">View all</a>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Admission</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in recent_students %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'students:student_detail' student.pk %}" class="font-medium text-slate-900 hover:text-indigo-600">{{ student.full_name }}</a>
+                                <p class="text-xs text-slate-500">{{ student.user.email|default:"No email" }}</p>
+                            </td>
+                            <td>{{ student.admission_number }}</td>
+                            <td>
+                                {% if student.user.is_active %}
+                                    <span class="badge badge-success">Active</span>
+                                {% else %}
+                                    <span class="badge badge-muted">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="empty-state">No students yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="section-title">Recent enrollments</h2>
+            <a href="{% url 'academics:enrollment_list' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700">View all</a>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Class</th>
+                        <th>Roll</th>
+                        <th>Year</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for enrollment in recent_enrollments %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'students:student_detail' enrollment.student.pk %}" class="font-medium text-slate-900 hover:text-indigo-600">{{ enrollment.student.full_name }}</a>
+                            </td>
+                            <td>{{ enrollment.classroom.name }} &middot; {{ enrollment.section.name }}</td>
+                            <td>{{ enrollment.roll_number }}</td>
+                            <td>{{ enrollment.academic_year.name }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="empty-state">No enrollments yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

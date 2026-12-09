@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Fee types | Student Management System{% endblock %}
+{% block page_title %}Fee types{% endblock %}
+{% block page_subtitle %}Categories of fees charged by the institution{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex justify-end gap-2">
+    <a href="{% url 'fees:fee_structure_list' %}" class="btn-secondary">Fee structures</a>
+    <a href="{% url 'fees:fee_type_create' %}" class="btn-primary">Add fee type</a>
+</div>
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Structures</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fee_type in fee_types %}
+                    <tr>
+                        <td class="font-medium text-slate-900">{{ fee_type.name }}</td>
+                        <td>{{ fee_type.description|default:"-" }}</td>
+                        <td>{{ fee_type.structures.count }}</td>
+                        <td>
+                            <div class="flex justify-end gap-2">
+                                <a href="{% url 'fees:fee_type_update' fee_type.pk %}" class="btn-secondary btn-sm">Edit</a>
+                                <a href="{% url 'fees:fee_type_delete' fee_type.pk %}" class="btn-danger btn-sm">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="empty-state">No fee types have been created.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Report card | Student Management System{% endblock %}
+{% block page_title %}Report card{% endblock %}
+{% block page_subtitle %}{{ exam.name }} &middot; {{ exam.academic_year.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+@media print {
+    aside, header, .no-print { display: none !important; }
+    body { background: white !important; }
+    main { padding: 0 !important; }
+    .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="no-print mb-4 flex flex-wrap justify-end gap-2">
+    <button type="button" onclick="window.print()" class="btn-primary">Print / save as PDF</button>
+    <a href="{% url 'examinations:exam_results' %}?exam={{ exam.pk }}{% if enrollment %}&classroom={{ enrollment.classroom_id }}&section={{ enrollment.section_id }}{% endif %}" class="btn-secondary">Back to results</a>
+</div>
+
+<div class="print-card card card-pad mx-auto max-w-4xl">
+    <div class="border-b border-slate-200 pb-4 text-center">
+        <p class="text-xs font-semibold uppercase tracking-widest text-indigo-600">Student Management System</p>
+        <h2 class="mt-1 text-2xl font-bold text-slate-900">Examination Report Card</h2>
+        <p class="mt-1 text-sm text-slate-500">{{ exam.name }} &middot; {{ exam.academic_year.name }}</p>
+    </div>
+
+    <div class="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+        <p><span class="font-medium text-slate-500">Student:</span> <span class="font-semibold text-slate-900">{{ student.full_name }}</span></p>
+        <p><span class="font-medium text-slate-500">Admission number:</span> {{ student.admission_number }}</p>
+        <p><span class="font-medium text-slate-500">Class:</span> {% if enrollment %}{{ enrollment.classroom.name }} &middot; Section {{ enrollment.section.name }}{% else %}-{% endif %}</p>
+        <p><span class="font-medium text-slate-500">Roll number:</span> {% if enrollment %}{{ enrollment.roll_number }}{% else %}-{% endif %}</p>
+        <p><span class="font-medium text-slate-500">Exam dates:</span> {{ exam.start_date }} to {{ exam.end_date }}</p>
+    </div>
+
+    {% if result %}
+        <div class="mt-6 overflow-hidden rounded-xl border border-slate-200">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Maximum</th>
+                        <th>Pass marks</th>
+                        <th>Marks</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for subject_row in result.subject_rows %}
+                        <tr>
+                            <td class="font-medium text-slate-900">{{ subject_row.exam_subject.subject.name }}</td>
+                            <td>{{ subject_row.exam_subject.max_marks }}</td>
+                            <td>{{ subject_row.exam_subject.pass_marks }}</td>
+                            <td>{% if subject_row.marks is not None %}{{ subject_row.marks }}{% else %}-{% endif %}</td>
+                            <td>
+                                {% if subject_row.status == "Pass" %}<span class="badge badge-success">Pass</span>
+                                {% elif subject_row.status == "Fail" %}<span class="badge badge-muted">Fail</span>
+                                {% else %}<span class="badge badge-warning">{{ subject_row.status }}</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-slate-50">
+                    <tr>
+                        <td class="font-semibold text-slate-900">Total</td>
+                        <td class="font-semibold text-slate-900">{{ result.max_total }}</td>
+                        <td></td>
+                        <td class="font-semibold text-slate-900">{{ result.total }}</td>
+                        <td>
+                            {% if result.outcome == "Pass" %}<span class="badge badge-success">Pass</span>
+                            {% elif result.outcome == "Fail" %}<span class="badge badge-muted">Fail</span>
+                            {% else %}<span class="badge badge-warning">Incomplete</span>{% endif %}
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <div class="mt-5 grid gap-3 sm:grid-cols-3">
+            <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Percentage</p><p class="mt-1 text-xl font-semibold text-slate-900">{{ result.percentage }}%</p></div>
+            <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Grade</p><p class="mt-1 text-xl font-semibold text-indigo-600">{{ result.grade.grade }}</p></div>
+            <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Outcome</p><p class="mt-1 text-xl font-semibold {% if result.outcome == 'Pass' %}text-emerald-600{% elif result.outcome == 'Fail' %}text-rose-600{% else %}text-amber-600{% endif %}">{{ result.outcome }}</p></div>
+        </div>
+    {% else %}
+        <p class="empty-state">No result data is available for this student and exam.</p>
+    {% endif %}
+
+    <div class="mt-8 flex justify-between text-xs text-slate-400">
+        <span>Generated by Student Management System</span>
+        <span>{{ exam.academic_year.name }}</span>
+    </div>
+</div>
+{% endblock %}

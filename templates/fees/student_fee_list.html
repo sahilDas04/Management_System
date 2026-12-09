@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Student fees | Student Management System{% endblock %}
+{% block page_title %}Student fees{% endblock %}
+{% block page_subtitle %}Balances, payments, and outstanding dues{% endblock %}
+
+{% block content %}
+<div class="mb-4 grid gap-4 sm:grid-cols-3">
+    <div class="card card-pad"><p class="stat-label">Total billed</p><p class="text-2xl font-semibold text-slate-900">{{ totals.total_due }}</p></div>
+    <div class="card card-pad"><p class="stat-label">Collected</p><p class="text-2xl font-semibold text-emerald-600">{{ totals.total_paid }}</p></div>
+    <div class="card card-pad"><p class="stat-label">Outstanding</p><p class="text-2xl font-semibold text-rose-600">{{ totals.total_balance }}</p></div>
+</div>
+
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <form method="get" class="flex flex-wrap items-end gap-2">
+        <div>
+            <label for="q" class="form-label">Search</label>
+            <input type="search" name="q" id="q" value="{{ search }}" placeholder="Name, admission no, email" class="form-input">
+        </div>
+        <div>
+            <label for="academic_year" class="form-label">Year</label>
+            <select name="academic_year" id="academic_year" class="form-input">
+                <option value="">All</option>
+                {% for year in years %}<option value="{{ year.pk }}" {% if year_id == year.pk|stringformat:"s" %}selected{% endif %}>{{ year.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="classroom" class="form-label">Class</label>
+            <select name="classroom" id="classroom" class="form-input">
+                <option value="">All</option>
+                {% for classroom in classrooms %}<option value="{{ classroom.pk }}" {% if classroom_id == classroom.pk|stringformat:"s" %}selected{% endif %}>{{ classroom.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="section" class="form-label">Section</label>
+            <select name="section" id="section" class="form-input">
+                <option value="">All</option>
+                {% for section in sections %}<option value="{{ section.pk }}" {% if section_id == section.pk|stringformat:"s" %}selected{% endif %}>{{ section.classroom.name }} &middot; {{ section.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="status" class="form-label">Status</label>
+            <select name="status" id="status" class="form-input">
+                <option value="">All</option>
+                <option value="PAID" {% if status == "PAID" %}selected{% endif %}>Paid</option>
+                <option value="PARTIAL" {% if status == "PARTIAL" %}selected{% endif %}>Partial</option>
+                <option value="PENDING" {% if status == "PENDING" %}selected{% endif %}>Pending</option>
+                <option value="OVERDUE" {% if status == "OVERDUE" %}selected{% endif %}>Overdue</option>
+            </select>
+        </div>
+        <div>
+            <label for="sort" class="form-label">Sort</label>
+            <select name="sort" id="sort" class="form-input">
+                <option value="due" {% if sort == "due" %}selected{% endif %}>Due date (soonest)</option>
+                <option value="-due" {% if sort == "-due" %}selected{% endif %}>Due date (latest)</option>
+                <option value="student" {% if sort == "student" %}selected{% endif %}>Student A-Z</option>
+                <option value="-amount" {% if sort == "-amount" %}selected{% endif %}>Amount (high-low)</option>
+                <option value="amount" {% if sort == "amount" %}selected{% endif %}>Amount (low-high)</option>
+                <option value="-created" {% if sort == "-created" %}selected{% endif %}>Newest first</option>
+            </select>
+        </div>
+        <button type="submit" class="btn-secondary">Filter</button>
+    </form>
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'fees:student_fee_list' %}" class="btn-ghost btn-sm">Reset</a>
+        <a href="{% url 'fees:fee_export' %}?{% querystring %}" class="btn-secondary btn-sm">Export CSV</a>
+        <a href="{% url 'fees:fee_structure_list' %}" class="btn-ghost btn-sm">Structures</a>
+        <a href="{% url 'fees:fee_assign' %}" class="btn-primary btn-sm">Assign fees</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Fee type</th>
+                    <th>Due</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fee in page_obj %}
+                    <tr>
+                        <td>
+                            <p class="font-medium text-slate-900">{{ fee.enrollment.student.full_name }}</p>
+                            <p class="text-xs text-slate-500">{{ fee.enrollment.student.admission_number }} &middot; {{ fee.academic_year.name }}</p>
+                        </td>
+                        <td>{{ fee.classroom.name }} &middot; {{ fee.enrollment.section.name }}</td>
+                        <td>{{ fee.fee_structure.fee_type.name }}</td>
+                        <td>{{ fee.amount_due }}</td>
+                        <td>{{ fee.paid_amount }}</td>
+                        <td>{{ fee.balance }}</td>
+                        <td>
+                            {% if fee.status == "PAID" %}<span class="badge badge-success">Paid</span>
+                            {% elif fee.status == "OVERDUE" %}<span class="badge badge-muted">Overdue</span>
+                            {% elif fee.status == "PARTIAL" %}<span class="badge badge-info">Partial</span>
+                            {% else %}<span class="badge badge-warning">Pending</span>{% endif %}
+                        </td>
+                        <td>
+                            <div class="flex justify-end gap-2">
+                                <a href="{% url 'fees:student_fee_detail' fee.pk %}" class="btn-secondary btn-sm">View</a>
+                                {% if fee.balance > 0 %}<a href="{% url 'fees:payment_create' fee.pk %}" class="btn-primary btn-sm">Pay</a>{% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8" class="empty-state">No student fees match the selected filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

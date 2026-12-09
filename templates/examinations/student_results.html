@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}My results | Student Management System{% endblock %}
+{% block page_title %}My results{% endblock %}
+{% block page_subtitle %}Published examination results{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Exam</th>
+                    <th>Academic year</th>
+                    <th>Dates</th>
+                    <th class="text-right">Report card</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exam in exams %}
+                    <tr>
+                        <td class="font-medium text-slate-900">{{ exam.name }}</td>
+                        <td>{{ exam.academic_year.name }}</td>
+                        <td>{{ exam.start_date }} &rarr; {{ exam.end_date }}</td>
+                        <td>
+                            <div class="flex justify-end">
+                                {% if student_profile %}
+                                    <a href="{% url 'examinations:report_card' exam.pk student_profile.pk %}" class="btn-primary btn-sm">View report card</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="empty-state">No published results are available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Mark attendance | Student Management System{% endblock %}
+{% block page_title %}Mark attendance{% endblock %}
+{% block page_subtitle %}Select a class, section, and date{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <form method="get" class="flex flex-wrap items-end gap-2">
+        <div>
+            <label for="academic_year" class="form-label">Academic year</label>
+            <select name="academic_year" id="academic_year" class="form-input">
+                <option value="">Select</option>
+                {% for year in years %}
+                    <option value="{{ year.pk }}" {% if year_id == year.pk|stringformat:"s" %}selected{% endif %}>{{ year.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="classroom" class="form-label">Class</label>
+            <select name="classroom" id="classroom" class="form-input">
+                <option value="">Select</option>
+                {% for classroom in classrooms %}
+                    <option value="{{ classroom.pk }}" {% if classroom_id == classroom.pk|stringformat:"s" %}selected{% endif %}>{{ classroom.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="section" class="form-label">Section</label>
+            <select name="section" id="section" class="form-input">
+                <option value="">Select</option>
+                {% for section in sections %}
+                    <option value="{{ section.pk }}" {% if section_id == section.pk|stringformat:"s" %}selected{% endif %}>{{ section.classroom.name }} &middot; {{ section.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="date" class="form-label">Date</label>
+            <input type="date" name="date" id="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-input">
+        </div>
+        <button type="submit" class="btn-secondary">Load students</button>
+    </form>
+    <div class="flex gap-2">
+        <a href="{% url 'attendance:attendance_register' %}" class="btn-ghost btn-sm">Monthly register</a>
+        {% if filters_selected %}
+            <a href="{% url 'attendance:attendance_export' %}?academic_year={{ year_id }}&classroom={{ classroom_id }}&section={{ section_id }}&start_date={{ selected_date|date:'Y-m-d' }}&end_date={{ selected_date|date:'Y-m-d' }}" class="btn-ghost btn-sm">Export day</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if filters_selected %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="section-title">Students on {{ selected_date }}</h2>
+            <span class="badge badge-info">{{ enrollment_count }} enrolled</span>
+        </div>
+        {% if rows %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="academic_year" value="{{ year_id }}">
+                <input type="hidden" name="classroom" value="{{ classroom_id }}">
+                <input type="hidden" name="section" value="{{ section_id }}">
+                <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Roll</th>
+                                <th>Student</th>
+                                <th>Status</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                <tr>
+                                    <td>{{ row.enrollment.roll_number }}</td>
+                                    <td>
+                                        <p class="font-medium text-slate-900">{{ row.enrollment.student.full_name }}</p>
+                                        <p class="text-xs text-slate-500">{{ row.enrollment.student.admission_number }}</p>
+                                    </td>
+                                    <td>
+                                        {{ row.form.status }}
+                                        {% for error in row.form.status.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+                                    </td>
+                                    <td>
+                                        {{ row.form.remarks }}
+                                        {% for error in row.form.remarks.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="flex items-center justify-between gap-3 border-t border-slate-100 px-6 py-4">
+                    <p class="text-xs text-slate-500">Saving again updates the existing records for this date.</p>
+                    <button type="submit" class="btn-primary">Save attendance</button>
+                </div>
+            </form>
+        {% else %}
+            <p class="empty-state">No students are enrolled in this class and section for the selected year.</p>
+        {% endif %}
+    </div>
+{% else %}
+    <div class="card card-pad">
+        <p class="text-sm text-slate-500">Choose an academic year, class, section, and date to load the student list.</p>
+    </div>
+{% endif %}
+{% endblock %}

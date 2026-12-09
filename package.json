@@ -1,0 +1,26 @@
+{
+  "name": "management_system",
+  "version": "1.0.0",
+  "description": "",
+  "private": true,
+  "scripts": {
+    "css:watch": "tailwindcss -i ./assets/css/input.css -o ./static/css/tailwind.css --watch",
+    "css:build": "tailwindcss -i ./assets/css/input.css -o ./static/css/tailwind.css --minify"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sahilDas04/Management_System.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/sahilDas04/Management_System/issues"
+  },
+  "homepage": "https://github.com/sahilDas04/Management_System#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

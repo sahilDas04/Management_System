@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance history | Student Management System{% endblock %}
+{% block page_title %}{{ student.full_name }}{% endblock %}
+{% block page_subtitle %}Attendance history{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <form method="get" class="flex flex-wrap items-end gap-2">
+        <div>
+            <label for="academic_year" class="form-label">Academic year</label>
+            <select name="academic_year" id="academic_year" class="form-input">
+                <option value="">All</option>
+                {% for year in years %}
+                    <option value="{{ year.pk }}" {% if year_id == year.pk|stringformat:"s" %}selected{% endif %}>{{ year.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="start_date" class="form-label">From</label>
+            <input type="date" name="start_date" id="start_date" value="{{ start_date }}" class="form-input">
+        </div>
+        <div>
+            <label for="end_date" class="form-label">To</label>
+            <input type="date" name="end_date" id="end_date" value="{{ end_date }}" class="form-input">
+        </div>
+        <button type="submit" class="btn-secondary">Apply</button>
+    </form>
+    <a href="{% url 'students:student_detail' student.pk %}" class="btn-ghost">Student profile</a>
+</div>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="card card-pad"><p class="stat-label">Present</p><p class="text-2xl font-semibold text-emerald-600">{{ totals.PRESENT|default:0 }}</p></div>
+    <div class="card card-pad"><p class="stat-label">Absent</p><p class="text-2xl font-semibold text-rose-600">{{ totals.ABSENT|default:0 }}</p></div>
+    <div class="card card-pad"><p class="stat-label">Late</p><p class="text-2xl font-semibold text-amber-600">{{ totals.LATE|default:0 }}</p></div>
+    <div class="card card-pad"><p class="stat-label">On leave</p><p class="text-2xl font-semibold text-slate-600">{{ totals.LEAVE|default:0 }}</p></div>
+    <div class="card card-pad"><p class="stat-label">Attendance</p><p class="text-2xl font-semibold text-indigo-600">{{ percentage }}%</p></div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Academic year</th>
+                    <th>Class</th>
+                    <th>Section</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                    <tr>
+                        <td class="font-medium text-slate-900">{{ record.date }}</td>
+                        <td>{{ record.enrollment.academic_year.name }}</td>
+                        <td>{{ record.enrollment.classroom.name }}</td>
+                        <td>{{ record.enrollment.section.name }}</td>
+                        <td>
+                            {% if record.status == "PRESENT" %}<span class="badge badge-success">Present</span>
+                            {% elif record.status == "ABSENT" %}<span class="badge badge-muted">Absent</span>
+                            {% elif record.status == "LATE" %}<span class="badge badge-info">Late</span>
+                            {% else %}<span class="badge badge-warning">On leave</span>{% endif %}
+                        </td>
+                        <td>{{ record.remarks|default:"-" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="empty-state">No attendance records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
