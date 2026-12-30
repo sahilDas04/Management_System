@@ -1,20 +1,20 @@
 # Python
 __pycache__/
 *.py[cod]
-*.sqlite3
 .venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and data
 .env
 .env.*
 !.env.example
-render.secrets.env
-staticfiles/
-
-# Django
+*.sqlite3
 media/
-local_settings.py
 
 # Node
 node_modules/
+dist/
 npm-debug.log*
 
 # Editors and OS

@@ -1,467 +1,127 @@
 # Student Management System
 
-A simple, modular **Student Management System** built with **Python, Django, HTML, and Tailwind CSS**. The application is designed to help an educational institution manage students, teachers, classes, subjects, attendance, examinations, fees, notices, and timetables from one place.
+A school's registers, marks, fees, timetable and notices in one place, with separate views for the office, teachers, students and parents.
 
-> **Project status:** MVP implemented. The current codebase includes project setup, a custom user model with roles, authentication, student and teacher management, academic years, classes, sections, subjects, enrollment, teaching assignments, role-based dashboards, attendance, examinations and marks, fees and payments, notices, timetables, CSV exports, and print-friendly report cards and receipts.
+Built with FastAPI, React and PostgreSQL.
 
----
+## What it does
 
-## Table of Contents
-
-- [Project Overview](#project-overview)
-- [Objectives](#objectives)
-- [User Roles](#user-roles)
-- [Main Features](#main-features)
-- [Technology Stack](#technology-stack)
-- [Project Structure](#project-structure)
-- [Database Design](#database-design)
-- [Getting Started](#getting-started)
-- [Tailwind CSS Setup](#tailwind-css-setup)
-- [Running the Application](#running-the-application)
-- [Development Roadmap](#development-roadmap)
-- [Security and Validation](#security-and-validation)
-- [Future Enhancements](#future-enhancements)
-- [Contributing](#contributing)
-- [Useful Documentation](#useful-documentation)
-- [License](#license)
-
----
-
-## Project Overview
-
-The Student Management System provides role-based access for administrators, teachers, and students. Each role gets access to the information and actions relevant to it.
-
-The project follows a traditional Django architecture:
-
-- **Django** handles server-side logic, routing, authentication, permissions, database operations, and HTML rendering.
-- **Django Templates** render the user interface.
-- **Tailwind CSS** provides responsive styling.
-- **Vanilla JavaScript** is used only for small interactive elements where needed.
-- **SQLite** is suitable for initial local development; **PostgreSQL** is planned for production deployment.
-
-The aim is to keep the application easy to understand, maintain, and extend without introducing unnecessary complexity.
-
-## Objectives
-
-- Maintain student and teacher records in one system.
-- Organize academic years, classes, sections, and subjects.
-- Record and review daily student attendance.
-- Manage examinations, marks, grades, and report cards.
-- Track fee structures, payments, and outstanding balances.
-- Share notices and publish class timetables.
-- Provide different dashboards and permissions for each user role.
-
-## User Roles
-
-| Role | Main responsibilities |
+| Area | Included |
 |---|---|
-| **Admin** | Manage users, students, teachers, academic settings, attendance, examinations, fees, notices, and timetables. View institution-wide reports. |
-| **Teacher** | View assigned classes and subjects, mark attendance, enter marks for assigned subjects, and view relevant notices and timetables. |
-| **Student** | View their own profile, attendance, examination results, fee status, notices, and class timetable. |
+| **Today** | A front page per role: registers still to take, homework to review, fees due, today's lessons |
+| **People** | Students, teachers and parents, photos, search from anywhere (Ctrl K), CSV import with a trial run first |
+| **Attendance** | Daily register, monthly grid, per-student history, CSV export |
+| **Leave** | Families ask, the class teacher answers, approved days fill in the register |
+| **Needs attention** | Students with low attendance, failing marks, missing homework or overdue fees |
+| **Homework** | Set work, hand in text or a file, review with marks and feedback |
+| **Exams** | Papers, mark entry, grades, class results, printable report cards |
+| **Fees** | Amounts per class, billing, part payments, printable receipts, overdue list, CSV export |
+| **Library** | Books, copies and loans |
+| **School** | Timetable with clash checks, calendar and holidays, notices aimed at a role or class |
+| **Conduct** | Praise and concerns, optionally shared with the family |
+| **Office** | Moving a class up a year, account management, a history of every change |
 
-Access is enforced on the server with Django permissions and view-level checks. Hiding a navigation link in a template is not treated as authorization.
+It records money received; it does not take card payments.
 
-## Main Features
+### Who sees what
 
-### 1. Authentication and User Management
-
-- Login and logout.
-- Admin-controlled user creation.
-- Role-based access for Admin, Teacher, and Student.
-- Password change.
-- Profile management through student and teacher profiles.
-- Activate or deactivate user accounts.
-
-### 2. Admin Dashboard
-
-- Total number of students, teachers, classes, and subjects.
-- Recent student registrations.
-- Recent enrollments.
-- Quick links to common management actions.
-- Teacher and student dashboards tailored to their own records.
-
-> Attendance and fee summaries, notices, and charts will be added with those modules.
-
-### 3. Student Management
-
-- Add, view, update, and deactivate student records.
-- Search by student name, admission number, username, or email.
-- Filter students by status, academic year, and class.
-- Student profile with contact and guardian information.
-- Upload and display a student photograph.
-- View enrollment history.
-
-Suggested student information:
-
-| Field | Description |
+| Role | Access |
 |---|---|
-| Admission / Student ID | Unique student identifier |
-| Full name | Student's name |
-| Email and phone | Contact information |
-| Date of birth | Student's date of birth |
-| Address | Residential address |
-| Guardian details | Guardian name and contact number |
-| Roll number | Roll number within the relevant class/session |
-| Class and section | Current academic placement |
-| Admission date | Date of admission |
+| Administrator | Everything |
+| Teacher | Their own classes and subjects |
+| Student | Their own record |
+| Parent | Their linked children's records |
 
-### 4. Teacher Management
+These rules are enforced by the API, not only by hiding links.
 
-- Add, view, update, and deactivate teacher records.
-- Teacher profile and contact information.
-- Assign teachers to classes and subjects.
-- View a teacher's assigned classes and subjects.
+## Run it locally (Windows)
 
-### 5. Academic Management
-
-- Create and manage academic years or sessions.
-- Create classes and sections.
-- Add subjects.
-- Assign subjects to classes.
-- Assign teachers to subjects/classes.
-- Enroll students in a class for an academic year.
-- Enforce one current academic year, unique roll numbers, and one enrollment per student per year.
-
-### 6. Attendance Management
-
-Planned: select an academic year, class, section, and date; mark students as Present, Absent, Late, or On Leave; view reports and percentages.
-
-### 7. Examination and Results Management
-
-Planned: create examinations, define exam subjects and maximum marks, enter marks, calculate totals and grades, and generate report cards.
-
-### 8. Fees Management
-
-Planned: class-wise fee structures, assigned fees, manual payment records, balances, receipts, and outstanding reports.
-
-> Online payment gateway integration is intentionally outside the initial project scope.
-
-### 9. Notice Board
-
-Planned: create, publish, and archive notices with audience targeting.
-
-### 10. Timetable Management
-
-Planned: class and section timetables with subjects, teachers, days, and time slots.
-
-### 11. Reports and Dashboard Utilities
-
-- Search, filter, and paginate records.
-- CSV and PDF exports are planned.
-- Dashboard charts are planned.
-
-## Technology Stack
-
-| Layer | Technology | Purpose |
-|---|---|---|
-| Backend | Python, Django | Application logic and server-side rendering |
-| Frontend | HTML5, Django Templates | Page structure and dynamic content |
-| Styling | Tailwind CSS | Responsive UI and reusable utility styles |
-| Client-side interaction | Vanilla JavaScript | Small UI interactions |
-| Database (development) | SQLite | Local development |
-| Database (production target) | PostgreSQL | Production database |
-| Charts | Chart.js (planned) | Dashboard visualizations |
-| Version control | Git and GitHub | Source control |
-
-## Project Structure
-
-```text
-student-management-system/
-│
-├── manage.py
-├── requirements.txt
-├── package.json
-├── README.md
-│
-├── config/                     # Django project configuration
-│   ├── __init__.py
-│   ├── settings.py
-│   ├── urls.py
-│   ├── asgi.py
-│   └── wsgi.py
-│
-├── dashboard/                  # Role-based dashboards
-├── accounts/                   # Custom user model, login, roles, profiles
-├── students/                   # Student records and student profiles
-├── teachers/                   # Teacher records and assignments
-├── academics/                  # Academic years, classes, sections, subjects
-├── attendance/                 # Scaffolded for daily attendance
-├── examinations/               # Scaffolded for exams, marks, report cards
-├── fees/                       # Scaffolded for fees and payments
-├── notices/                    # Scaffolded for notices
-├── timetable/                  # Scaffolded for schedules
-│
-├── templates/
-│   ├── base.html
-│   ├── partials/
-│   ├── accounts/
-│   ├── dashboard/
-│   ├── students/
-│   ├── teachers/
-│   └── academics/
-│
-├── assets/
-│   └── css/
-│       └── input.css           # Tailwind source stylesheet
-│
-├── static/
-│   ├── css/
-│   │   └── tailwind.css        # Generated CSS (build output)
-│   ├── js/
-│   └── images/
-│
-└── media/                      # Uploaded files (development only)
-    └── student_photos/
-```
-
-Each Django app contains `models.py`, `views.py`, `urls.py`, `forms.py`, `admin.py`, and `tests.py` where relevant.
-
-## Database Design
-
-| Django app | Models | Purpose |
-|---|---|---|
-| `accounts` | `User` | Authentication and role (`ADMIN`, `TEACHER`, `STUDENT`) |
-| `students` | `StudentProfile` | Student personal, guardian, photo, and admission details |
-| `teachers` | `TeacherProfile` | Teacher employee, qualification, and contact details |
-| `academics` | `AcademicYear`, `ClassRoom`, `Section`, `Subject`, `Enrollment`, `TeachingAssignment` | Academic structure and assignments |
-| `attendance` | planned `Attendance` | Student attendance by date and class/session |
-| `examinations` | planned `Exam`, `ExamSubject`, `Mark` | Examination setup and student results |
-| `fees` | planned `FeeStructure`, `StudentFee`, `Payment` | Fees due and payment records |
-| `notices` | planned `Notice` | Announcements and audiences |
-| `timetable` | planned `TimetableEntry` | Subject, teacher, room, day, and time-slot details |
-
-### Important relationships and constraints
-
-- A user account can be associated with one student profile or one teacher profile.
-- A student is enrolled in a class and section for a specific academic year.
-- A class can have multiple subjects and sections.
-- A teacher can have multiple teaching assignments.
-- Duplicate roll numbers within the same academic year, class, and section are prevented.
-- Duplicate enrollments for the same student and academic year are prevented.
-- Duplicate teaching assignments are prevented.
-- Foreign keys use `PROTECT` where deleting a parent would otherwise silently destroy academic history.
-
-**Important:** The custom user model is configured in `accounts` and `AUTH_USER_MODEL = "accounts.User"` is set before migrations. Keep this configuration in place.
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.12+ (the project currently runs on Python 3.14 with Django 6.1).
-- pip.
-- Node.js and npm (for compiling Tailwind CSS).
-- Git.
-- A code editor such as Visual Studio Code.
-
-### 1. Clone the repository
-
-```bash
-git clone <your-repository-url>
-cd student-management-system
-```
-
-### 2. Create and activate a virtual environment
-
-**Windows PowerShell:**
+You need [Python 3.12+](https://www.python.org/), [uv](https://docs.astral.sh/uv/), [Node.js 22+](https://nodejs.org/) and [PostgreSQL](https://www.postgresql.org/download/windows/).
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+# 1. Start a private database on port 5433. The first run also writes backend\.env
+.\backend\scripts\dev-db.ps1
+
+# 2. API
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run python -m app.cli create-admin
+uv run uvicorn app.main:app --reload
+
+# 3. In a second terminal, the web app
+cd frontend
+npm install
+npm run dev
 ```
 
-**macOS / Linux:**
+Open <http://localhost:5173>. API docs are at <http://localhost:8000/api/docs> in development.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
+On macOS or Linux, create two PostgreSQL databases yourself, copy `backend/.env.example` to `backend/.env`, fill it in and continue from step 2.
+
+To run it as one process, as production does, run `npm run build` in `frontend` and then start only the API. It serves the built app at <http://localhost:8000>.
+
+### Sample data
+
+```powershell
+cd backend
+uv run python -m app.cli seed-demo
 ```
 
-### 3. Install Python dependencies
+This is refused in production. Sample accounts: `admin` / `admin12345`, `teacher1` / `teacher12345`, `student1` / `student12345`, `parent1` / `parent12345`.
 
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+### Bringing data from the old Django version
+
+Into an empty, migrated database:
+
+```powershell
+cd backend
+uv run python -m app.cli import-django ..\db.sqlite3 --media ..\media
 ```
 
-`requirements.txt` contains Django and Pillow for image uploads.
+The source can also be a `postgres://` address, and `--media` is optional. It copies everything or nothing and only reads the source. Old passwords keep working.
 
-### 4. Configure Django
+## Checks
 
-The project and apps are already scaffolded. If starting from scratch, the custom user model must be defined before the first migration, and `AUTH_USER_MODEL` must be configured first:
+```powershell
+cd backend
+uv run pytest -n 4
+uv run ruff check .
+uv run alembic check
 
-```python
-AUTH_USER_MODEL = "accounts.User"
+cd ..\frontend
+npx tsc -b
+npm run lint
+npm run build
 ```
 
-### 5. Configure the database and migrations
-
-SQLite is used for local development:
-
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
-
-### 6. Create an administrator account
-
-```bash
-python manage.py createsuperuser
-```
-
-The account can access both the Django admin at `/admin/` and the application.
-
-For local development you can also create demo data manually through the dashboard: add an academic year, subjects, classes, sections, a teacher, a student, enrollments, and teaching assignments.
-
-## Tailwind CSS Setup
-
-This project uses the Tailwind CSS CLI to compile utility classes into a static CSS file that Django serves.
-
-### 1. Initialize npm (if `package.json` does not exist)
-
-```bash
-npm init -y
-```
-
-### 2. Install Tailwind CSS
-
-```bash
-npm install -D tailwindcss @tailwindcss/cli
-```
-
-### 3. Input stylesheet
-
-`assets/css/input.css` scans Django templates and app Python files and defines the reusable component classes:
-
-```css
-@import "tailwindcss";
-
-@source "../../templates";
-@source "../../accounts";
-@source "../../students";
-@source "../../teachers";
-@source "../../academics";
-@source "../../dashboard";
-@source "../../config";
-```
-
-### 4. Tailwind scripts in `package.json`
-
-```json
-{
-  "scripts": {
-    "css:watch": "tailwindcss -i ./assets/css/input.css -o ./static/css/tailwind.css --watch",
-    "css:build": "tailwindcss -i ./assets/css/input.css -o ./static/css/tailwind.css --minify"
-  }
-}
-```
-
-### 5. Load the generated stylesheet in Django templates
-
-In the `<head>` section of `templates/base.html`:
-
-```html
-{% load static %}
-<link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
-```
-
-`django.contrib.staticfiles` is enabled and `STATIC_URL` is configured in Django settings.
-
-## Running the Application
-
-Open **two terminal windows** from the project root.
-
-**Terminal 1 — Start the Tailwind watcher:**
-
-```bash
-npm run css:watch
-```
-
-**Terminal 2 — Start Django:**
-
-```bash
-python manage.py runserver
-```
-
-Open the development server in your browser:
+## Layout
 
 ```text
-http://127.0.0.1:8000/
+backend/
+  app/            API: features/ (one folder per feature), core/, shared/, scripts/, CLI
+  migrations/     Alembic
+  tests/          pytest against a real PostgreSQL
+  scripts/        dev database
+frontend/
+  src/pages/      one file per area
+  src/components/ app/ is ours, ui/ is shadcn/ui
+  src/lib/        API client, types, formatting, theme
+Dockerfile        builds both into one image
 ```
 
-To produce a one-off optimized stylesheet instead:
+See [DEPLOYMENT.md](DEPLOYMENT.md) to put it online.
 
-```bash
-npm run css:build
-```
+## Security
 
-The Django development server is for local development only.
-
-## Development Roadmap
-
-| Phase | Work | Status |
-|---|---|---|
-| 1 | Project setup, Django apps, Tailwind, base layout | Done |
-| 2 | Custom user model, authentication, and roles | Done |
-| 3 | Student and teacher management | Done |
-| 4 | Academic years, classes, sections, subjects, enrollment, assignments | Done |
-| 5 | Attendance management | Planned |
-| 6 | Examinations and marks | Planned |
-| 7 | Fees and notices | Planned |
-| 8 | Timetable, dashboard charts, exports, and testing | Planned |
-| 9 | Production settings and deployment | Planned |
-
-### Initial MVP (Minimum Viable Product)
-
-The first usable version includes:
-
-- Admin login and role-based access.
-- Student CRUD operations with search, filtering, and deactivation.
-- Teacher CRUD operations with search, filtering, and deactivation.
-- Class, section, and subject management.
-- Student enrollment into a class and section.
-- Teaching assignments.
-- Role-based dashboards for administrators, teachers, and students.
-
-## Security and Validation
-
-- Django's authentication and password-hashing system is used.
-- Role permissions are enforced in views and queries, not only in the UI.
-- Django forms handle server-side validation.
-- CSRF protection remains enabled for data-changing forms.
-- Secret keys and production settings are read from environment variables with development fallbacks.
-- Uploaded photos are limited to 2 MB and JPG, PNG, or WebP content types.
-- Students can only view their own profile; teachers can only view their own profile.
-- Database constraints prevent duplicate enrollment, roll numbers, sections, and teaching assignments.
-- `DEBUG = False` enables HTTPS redirects, secure cookies, and HSTS.
-
-Never commit secret keys, passwords, or production credentials to Git. `db.sqlite3`, media uploads, `.venv`, and `node_modules` are ignored by `.gitignore`.
-
-## Future Enhancements
-
-- Parent/guardian portal.
-- Email notifications for notices, attendance, and fee reminders.
-- Online payment gateway integration.
-- Bulk student import using CSV or Excel.
-- More detailed analytics and downloadable reports.
-- Library management.
-- Transport management.
-- Optional mobile-friendly Progressive Web App (PWA).
-
-## Contributing
-
-1. Fork the repository.
-2. Create a feature branch: `git checkout -b feature/your-feature-name`.
-3. Make focused changes and add tests where appropriate.
-4. Run `python manage.py test` before submitting changes.
-5. Open a pull request with a clear description of the changes.
-
-## Useful Documentation
-
-- [Django documentation](https://docs.djangoproject.com/)
-- [Django authentication and custom user models](https://docs.djangoproject.com/en/6.0/topics/auth/customizing/)
-- [Tailwind CSS CLI installation](https://tailwindcss.com/docs/installation/tailwind-cli)
-- [Chart.js documentation](https://www.chartjs.org/docs/latest/)
+- Sessions live in the database behind an HttpOnly, SameSite cookie. Changing a password ends the others.
+- Passwords are hashed with Argon2. Repeated failed sign-ins are slowed per account and per address.
+- Requests that change anything need a header other sites cannot send, on top of a strict content security policy.
+- Records a person may not see answer "not found".
+- Uploaded photos are re-encoded; other files are type-checked and only ever downloaded.
+- Accounts made by the office start with a temporary password that must be changed.
+- Changes are written to a history that administrators can read.
 
 ## License
 
-No license has been selected yet. Add a `LICENSE` file and update this section before distributing the project publicly.
+No license has been selected yet.
