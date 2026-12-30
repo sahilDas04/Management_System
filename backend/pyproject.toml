@@ -1,0 +1,44 @@
+[project]
+name = "sms-backend"
+version = "2.0.0"
+description = "Student management system API"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
+    "email-validator>=2.4.0",
+    "fastapi>=0.170.1",
+    "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.11",
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
+    "sqlalchemy>=2.1.10",
+    "tzdata>=2026.6",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["B008", "S101", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"app/scripts/seed.py" = ["S"]
+"app/models.py" = ["F401"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
+    "ruff>=0.17.8",
+]

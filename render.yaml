@@ -1,22 +1,28 @@
 services:
   - type: web
     name: management-system
-    runtime: python
+    runtime: docker
     plan: free
-    buildCommand: "./build.sh"
-    startCommand: "gunicorn config.wsgi:application"
-    healthCheckPath: /
+    healthCheckPath: /api/health
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.13.4"
-      - key: DJANGO_DEBUG
-        value: "0"
-      - key: DJANGO_SECRET_KEY
-        generateValue: true
+      - key: ENVIRONMENT
+        value: production
       - key: DATABASE_URL
         fromDatabase:
           name: management-system-db
           property: connectionString
+      # Render sits behind Cloudflare, which always sets this header itself.
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: SCHOOL_NAME
+        value: Student Management System
+      - key: SCHOOL_TIMEZONE
+        value: Asia/Kolkata
+      - key: ADMIN_USERNAME
+        value: admin
+      # Render asks for these when you apply the blueprint.
+      - key: ADMIN_PASSWORD
+        sync: false
 
 databases:
   - name: management-system-db

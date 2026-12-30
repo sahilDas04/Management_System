@@ -2,100 +2,86 @@
 
 ## Project
 
-Django-based Student Management System at the repository root. The app provides role-based management of students, teachers, academics, attendance, examinations, fees, notices, and timetables.
+Student Management System: FastAPI + PostgreSQL API in `backend/`, React app in `frontend/`. In production FastAPI also serves the built app. Roles: `ADMIN`, `TEACHER`, `STUDENT`, `PARENT`.
 
-Stack: Python 3.14, Django 6.1, SQLite (development), Django templates, Tailwind CSS 4, minimal vanilla JavaScript.
+Stack: Python 3.14, FastAPI, SQLAlchemy 2.1, Alembic, psycopg 3, PostgreSQL; React 19, TypeScript, Vite, Tailwind 4, shadcn/ui, TanStack Query, React Router.
 
 ## Commands
 
-Use the project virtual environment:
+Backend, from `backend/` (managed by `uv`, venv in `backend/.venv`):
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py runserver
-.\.venv\Scripts\python.exe manage.py check
-.\.venv\Scripts\python.exe manage.py makemigrations
-.\.venv\Scripts\python.exe manage.py migrate
-.\.venv\Scripts\python.exe manage.py test
-.\.venv\Scripts\python.exe manage.py createsuperuser
+.\scripts\dev-db.ps1                       # start the private dev database (port 5433)
+uv run uvicorn app.main:app --reload       # API on :8000
+uv run alembic upgrade head
+uv run alembic revision --autogenerate -m "what changed"
+uv run pytest -n 4
+uv run ruff check .
+uv run ruff format .
+uv run python -m app.cli create-admin | seed-demo | import-django <source>
 ```
 
-Tailwind:
+Frontend, from `frontend/`:
 
 ```powershell
-npm run css:build
-npm run css:watch
+npm run dev        # :5173, proxies /api to :8000
+npx tsc -b
+npm run lint
+npm run build      # FastAPI serves dist/ if it exists when it starts
 ```
 
-Rebuild `static/css/tailwind.css` after changing templates or `assets/css/input.css`.
-
-Demo local accounts (if seeded): `admin/admin12345`, `teacher1/teacher12345`, `student1/student12345`.
+Demo accounts (after `seed-demo`): `admin/admin12345`, `teacher1/teacher12345`, `student1/student12345`, `parent1/parent12345`.
 
 ## Architecture
 
-Django apps by responsibility:
+The backend is grouped by feature:
 
-- `accounts`: custom `User`, roles, login/logout, password change/reset, self-profile editing, decorators, context processors.
-- `students`: `StudentProfile`, student CRUD, search/filter/pagination, CSV export, self-profile.
-- `teachers`: `TeacherProfile`, teacher CRUD, self-profile, assignments.
-- `academics`: academic years, classes, sections, subjects, enrollments, teaching assignments.
-- `attendance`: daily attendance, monthly register, per-student history, CSV export.
-- `examinations`: exams, exam subjects, marks, grading, results, report cards, CSV export.
-- `fees`: fee types, fee structures, student fee assignments, payments, receipts, CSV export.
-- `notices`: targeted notices, publishing/archiving, teacher publishing permission.
-- `timetable`: weekly timetable entries with overlap validation.
-- `dashboard`: role-specific dashboards and live summary figures.
-
-Role checks are enforced in views with `accounts/decorators.py` (`admin_required`, `role_required`) and queryset scoping. Do not rely on template-only hiding for authorization. Custom user roles are `ADMIN`, `TEACHER`, and `STUDENT`.
+- `app/features/<name>/`: `router.py` (endpoints), `schemas.py` (request bodies), `models.py` (tables), `service.py` (rules, queries and anything other features use), each only if needed. Features: `auth`, `people`, `academics`, `attendance` (with leave), `exams`, `fees`, `homework`, `conduct`, `library`, `timetable`, `calendar`, `notices`, `dashboard` (overview, search, history). Never import another feature's router.
+- `app/core/`: config, database, mail, clock, column helpers, base schema types, lookups and paging. `app/shared/`: `crud.py`, `files.py`, `audit.py`, `refs.py`.
+- `app/models.py`: imports every feature's tables for Alembic and scripts. Add new tables here. Tables that refer to each other across features use string names with `TYPE_CHECKING` imports.
+- New features: include the router in `app/main.py`.
+- `app/features/auth/deps.py`: current user and role requirements. `app/features/people/access.py`: the scopes that limit each role's queries. Every query for a person's data goes through a scope; hidden records answer 404. Hiding a link in React is never authorization.
+- `app/core/errors.py`: one error shape, `{"detail", "fields"}`. Raise `Problem`, `invalid(field=...)`, `not_found()`.
+- `app/shared/audit.py`: writes change history automatically from session events.
+- `app/features/dashboard/insights.py`: "Needs attention" rules. `app/features/exams/results.py`: grades and results.
+- `app/scripts/`: demo data and the one-time import from the old Django database.
+- `frontend/src/main.tsx`: routes and role guards. `src/lib/api.ts`: `useGet`, `useSend`, `send`; always use these, they add the header the API requires.
 
 ## Key Business Rules
 
-- `AUTH_USER_MODEL = "accounts.User"`.
-- One current academic year is enforced in `AcademicYear.save()`.
-- Enrollment roll numbers are unique per academic year, class, and section.
-- Attendance is unique per enrollment and date. Percentage uses `(present + late) / total`; leave remains in the denominator.
-- Exam marks are unique per exam subject and enrollment. Missing or absent marks make a result incomplete; pass/fail requires all marks and subject pass thresholds.
-- Grades use `GradeScale` records when configured, otherwise the default scale in `examinations/models.py` (`A+` through `F`).
-- Student fee assignments are unique per enrollment and fee structure. Payments may be partial but cannot exceed the outstanding balance through the payment form.
-- Fee status is derived: paid, partial, pending, or overdue.
-- Teachers can create/manage notices only when `User.can_publish_notices` is true, and only their own notices unless admin.
-- Timetable entries reject overlapping time slots for the same class/section or the same teacher.
-- Protected academic and financial records should be deactivated or retained rather than deleted.
+- One current academic year (partial unique index).
+- Roll numbers are unique per year and section; one enrollment per student per year.
+- Attendance is unique per enrollment and date. Percentage is `(present + late) / total`; leave stays in the denominator.
+- Marks are unique per paper and enrollment. A missing or absent mark makes a result incomplete; a pass needs every subject passed.
+- Grades use the configured scale, otherwise the default in `app/features/exams/results.py`.
+- Student fees are unique per enrollment and fee structure. Payments may be partial but never exceed the balance; the fee row is locked while paying.
+- Fee status is derived: paid, partial, pending or overdue.
+- Teachers publish notices only with `can_publish_notices`, and manage only their own.
+- Timetable entries may not overlap for the same section or teacher.
+- Reviewed homework can no longer be changed by the student.
+- Academic and financial records are deactivated or kept, not deleted.
 
 ## UI Conventions
 
-- Extend `templates/base.html`; use the shared component classes in `assets/css/input.css` (`card`, `btn-*`, `form-input`, `data-table`, `badge-*`, `alert-*`, etc.).
-- Reuse `templates/partials/form_fields.html`, `messages.html`, and `pagination.html`.
-- Forms use server-side validation and Tailwind widget classes.
-- Destructive actions require confirmation/posting; state-changing requests use CSRF.
-- Report card and fee receipt pages are print-friendly and can be saved as PDF using the browser print dialog.
+- Reuse `src/components/app/`: `PageHead`, `Section`, `DataTable`, `Loaded`, `Empty`, `RecordForm`, `MarkGlyph`. `src/components/ui/` is shadcn/ui; add with `npx shadcn@latest add <name>`.
+- The look is school stationery: ink blue; red only for problems; highlighter yellow only for "you are here" or "waiting for you"; ruled sections rather than cards. Use the tokens in `src/index.css`, not raw colours. Check light and dark.
+- Sentence case, plain verbs, and a button's name matches its confirmation.
+- Wide tables scroll inside a `relative overflow-x-auto` box (without `relative`, `sr-only` text widens the page on phones).
+- Report cards and receipts print cleanly; PDF is the browser's print dialog.
 
 ## Testing
 
-Run the full suite before finishing changes:
-
-```powershell
-.\.venv\Scripts\python.exe manage.py test
-```
-
-Tests cover authentication/role boundaries, CRUD flows, attendance, exam marks/results, fee assignment/payments, notices, timetable overlap, and exports. Add tests for new workflows and unauthorized access.
-
-After structural changes also run:
-
-```powershell
-.\.venv\Scripts\python.exe manage.py check
-.\.venv\Scripts\python.exe manage.py makemigrations --check
-```
+Run before finishing: `pytest`, `ruff check`, `alembic check`, `tsc -b`, `npm run build`. Tests use a real PostgreSQL (`TEST_DATABASE_URL`, wiped every run). Add tests for new workflows and for the roles that must be refused.
 
 ## Environment and Security
 
-- Configuration is read from environment variables where available, including `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, and `DJANGO_ALLOWED_HOSTS`.
-- Never commit `db.sqlite3`, uploaded media, `.venv`, or secrets.
-- Do not store payment card details or sensitive credentials.
-- Avoid permanent deletion of referenced academic or financial history.
+- Settings are in `app/core/config.py`, documented in `backend/.env.example`. Unset `ENVIRONMENT` means production.
+- Never commit `.env`, `*.sqlite3`, uploads, venvs or secrets.
+- Never store card details.
+- The CSP allows scripts from this origin only: no inline scripts or CDNs.
 
 ## Known Limitations
 
-- PDF output is implemented through print-friendly HTML pages and the browser print/save-as-PDF workflow, not a server-side PDF library.
-- Online payment gateways are intentionally out of scope.
-- Attendance lock periods and advanced audit logging are not implemented.
-- Student gender is not stored because the initial data model does not require it.
+- No online payments by design. PDFs come from the browser's print dialog.
+- Attendance has no lock period.
+- Emails are sent only for password resets.
